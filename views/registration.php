@@ -63,10 +63,30 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
 
-    if (empty($errors)) {
-        header('Location: index.php?action=registration_successful');
-        exit;
+    if (empty($errors['birthdate'])) {
+        if (preg_match('/^(\d{2})\.(\d{2})\.(\d{4})$/', $birthdate, $m)) {
+            
+            $birthdate = "{$m[3]}-{$m[2]}-{$m[1]}";
+        } elseif (preg_match('/^(\d{2})\/(\d{2})\/(\d{4})$/', $birthdate, $m)) {
+            
+            $birthdate = "{$m[3]}-{$m[1]}-{$m[2]}";
+        }
+        
     }
+
+    if (empty($errors)) {
+    $hashed = password_hash($password, PASSWORD_BCRYPT);
+
+    $stmt = $conn->prepare(
+        'INSERT INTO users (login, password, email, birthdate) VALUES (?, ?, ?, ?)'
+    );
+    $stmt->bind_param('ssss', $login, $hashed, $email, $birthdate);
+    $stmt->execute();
+    $stmt->close();
+
+    header('Location: index.php?action=registration_successful');
+    exit;
+}
 }
 ?>
 
